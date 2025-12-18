@@ -1,0 +1,15 @@
+{
+  "name": "comfyui-batch-generator",
+  "version": "0.1.0",
+  "description": "A Flask + Vue 3 application for batch generating images using ComfyUI",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "python run.py",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "python run.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

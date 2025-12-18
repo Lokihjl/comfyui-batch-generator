@@ -1,0 +1,18 @@
+[project]
+name = "comfyui-batch-generator"
+version = "0.1.0"
+description = "A Flask web application for batch generating images using ComfyUI"
+authors = [{ name = "Your Name", email = "your.email@example.com" }]
+requires-python = ">=3.8"
+
+[project.dependencies]
+flask = "^3.0"
+requests = "^2.31"
+sqlalchemy = "^2.0"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.uv]
+python-version = "3.8"
