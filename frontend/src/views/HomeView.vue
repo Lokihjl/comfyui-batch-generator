@@ -9,12 +9,13 @@
           <textarea 
             id="prompt" 
             v-model="prompt" 
-            placeholder='[{"prompt": "a beautiful landscape with mountains and river", "count": 2}]' 
+            placeholder='[{"prompt": "a beautiful landscape with mountains and river", "count": 2, "name": "landscape"}]' 
             class="form-textarea" 
             :disabled="store.isGenerating"
           ></textarea>
           <div class="tooltip-text">
-            JSON格式示例: [{"prompt": "提示词1", "count": 2}, {"prompt": "提示词2", "count": 3}]
+            JSON格式示例: [{"prompt": "a beautiful landscape", "count": 2, "name": "landscape"}, {"prompt": "a cute cat", "count": 3, "name": "cat"}]
+            <br>name属性可选，用于指定生成图片的名称前缀
           </div>
         </div>
       </div>

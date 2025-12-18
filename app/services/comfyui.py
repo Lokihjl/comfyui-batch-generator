@@ -28,7 +28,34 @@ class ComfyUIGenerator:
             logger.error(f"检查ComfyUI可用性失败: {e}")
             return False
     
-    def generate_image(self, prompt: str, index: int, request_id: str, width: int = None, height: int = None) -> dict:
+    def get_available_models(self) -> list:
+        """获取ComfyUI可用的模型列表"""
+        logger.info("开始获取ComfyUI可用模型列表")
+        
+        try:
+            # 调用ComfyUI API获取可用模型列表
+            response = requests.get(f"{self.api_url}/model_list")
+            response.raise_for_status()
+            
+            model_list = response.json()
+            logger.debug(f"获取到模型列表: {model_list}")
+            
+            # 提取模型名称列表
+            if isinstance(model_list, dict) and 'models' in model_list:
+                return model_list['models']
+            elif isinstance(model_list, list):
+                return model_list
+            else:
+                logger.error(f"ComfyUI返回的模型列表格式异常: {model_list}")
+                return []
+        except requests.exceptions.RequestException as e:
+            logger.error(f"获取ComfyUI模型列表失败: {e}")
+            return []
+        except ValueError as e:
+            logger.error(f"解析ComfyUI模型列表失败: {e}")
+            return []
+    
+    def generate_image(self, prompt: str, index: int, request_id: str, width: int = None, height: int = None, image_name: str = '') -> dict:
         """调用ComfyUI API生成单张图片"""
         logger.info(f"请求 {request_id} 开始生成图片 #{index+1}，提示词: {prompt[:50]}...")
         
@@ -49,8 +76,8 @@ class ComfyUIGenerator:
             
             logger.info(f"请求 {request_id} 获取到prompt_id: {prompt_id}，等待生成完成...")
             
-            # 等待生成完成，传递request_id
-            return self._wait_for_generation(prompt_id, index, request_id)
+            # 等待生成完成，传递request_id和image_name
+            return self._wait_for_generation(prompt_id, index, request_id, image_name)
         except requests.exceptions.RequestException as e:
             error_msg = f"ComfyUI API调用失败: {e}"
             logger.error(f"请求 {request_id} {error_msg}")
@@ -139,7 +166,7 @@ class ComfyUIGenerator:
             "client_id": "comfyui-batch-generator"
         }
     
-    def _wait_for_generation(self, prompt_id: str, index: int, request_id: str) -> dict:
+    def _wait_for_generation(self, prompt_id: str, index: int, request_id: str, image_name: str = '') -> dict:
         """等待图片生成完成"""
         start_time = time.time()
         
@@ -156,7 +183,7 @@ class ComfyUIGenerator:
                         for node_id, node_output in outputs.items():
                             if 'images' in node_output:
                                 for image_info in node_output['images']:
-                                    return self._save_image(image_info, index, request_id)
+                                    return self._save_image(image_info, index, request_id, image_name)
                 
                 time.sleep(2)  # 每2秒检查一次
             except Exception as e:
@@ -165,7 +192,7 @@ class ComfyUIGenerator:
         
         raise TimeoutError("Image generation timed out")
     
-    def _save_image(self, image_info: dict, index: int, request_id: str) -> dict:
+    def _save_image(self, image_info: dict, index: int, request_id: str, image_name: str = '') -> dict:
         """保存图片到本地，以request_id为目录"""
         # 获取图片数据
         image_data = requests.get(
@@ -177,8 +204,12 @@ class ComfyUIGenerator:
         prompt_dir = os.path.join(self.output_dir, request_id)
         os.makedirs(prompt_dir, exist_ok=True)
         
-        # 保存图片到本地
-        output_filename = f"image_{index}.png"
+        # 保存图片到本地，使用image_name作为名称前缀
+        if image_name:
+            output_filename = f"{image_name}_{index}.png"
+        else:
+            output_filename = f"image_{index}.png"
+        
         output_path = os.path.join(prompt_dir, output_filename)
         
         with open(output_path, 'wb') as f:
@@ -187,7 +218,7 @@ class ComfyUIGenerator:
         logger.info(f"图片保存成功: {output_path}")
         
         return {
-            'filename': image_info['filename'],
+            'filename': output_filename,
             'path': output_path,
             'url': f"/output/{request_id}/{output_filename}"
         }

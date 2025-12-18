@@ -57,13 +57,30 @@ export const useGeneratorStore = defineStore('generator', {
           
           this.progress = 100 // 生成任务已提交，进度设置为100%
         } else {
-          this.error = response.data.error || '生成失败，请重试'
-          this.progress = 0 // 生成失败，重置进度
+          // 后端返回错误，检查是否有request_id
+          if (response.data.request_id) {
+            // 如果有request_id，说明生成已经开始，引导用户去历史查看结果
+            this.requestId = response.data.request_id
+            this.error = `图片生成任务已提交（ID: ${response.data.request_id}），请稍后在历史查询中查看结果`
+            this.progress = 100
+          } else {
+            // 没有request_id，说明生成没有开始
+            this.error = response.data.error || '生成失败，请重试'
+            this.progress = 0 // 生成失败，重置进度
+          }
         }
       } catch (err) {
-        this.error = this._handleError(err)
-        this.progress = 0 // 出错时重置进度
-        this.currentImage = 0
+        // 网络错误或其他异常
+        // 如果进度已经开始（大于0），说明生成已经提交，引导用户去历史查看结果
+        if (this.progress > 0) {
+          this.error = '图片生成任务已提交，请稍后在历史查询中查看结果'
+          this.progress = 100
+        } else {
+          // 进度为0，说明生成没有开始，显示连接错误
+          this.error = this._handleError(err)
+          this.progress = 0 // 出错时重置进度
+          this.currentImage = 0
+        }
       } finally {
         this.isGenerating = false
         // 清除进度更新定时器

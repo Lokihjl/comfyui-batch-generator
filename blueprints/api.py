@@ -47,11 +47,13 @@ def _async_generate_images(prompts, width, height, request_id):
         for prompt_item in prompts:
             prompt = prompt_item['prompt'].strip()
             count = prompt_item['count']
+            # 获取图片名称，默认为空
+            image_name = prompt_item.get('name', '')
             
             for i in range(count):
                 try:
-                    # 生成图片
-                    result = generator.generate_image(prompt, image_index, request_id, width, height)
+                    # 生成图片，传递图片名称
+                    result = generator.generate_image(prompt, image_index, request_id, width, height, image_name)
                     logger.info(f"生成图片结果: {result}")
                     results.append(result)
                     
@@ -133,6 +135,8 @@ def _sync_generate_images(prompts, width, height, request_id, timeout=60):
         for prompt_item in prompts:
             prompt = prompt_item['prompt'].strip()
             count = prompt_item['count']
+            # 获取图片名称，默认为空
+            image_name = prompt_item.get('name', '')
             
             for i in range(count):
                 # 检查是否超时
@@ -141,8 +145,8 @@ def _sync_generate_images(prompts, width, height, request_id, timeout=60):
                     return None
                 
                 try:
-                    # 生成图片
-                    result = generator.generate_image(prompt, image_index, request_id, width, height)
+                    # 生成图片，传递图片名称
+                    result = generator.generate_image(prompt, image_index, request_id, width, height, image_name)
                     results.append(result)
                     
                     # 创建图片记录
@@ -419,3 +423,22 @@ def delete_history(record_id):
         logger.error(f"删除历史记录时出错: {e}")
         db.rollback()
         return jsonify({'success': False, 'error': '删除记录失败'}), 500
+
+@api_bp.route('/models', methods=['GET'])
+def get_models():
+    """获取ComfyUI可用模型列表API"""
+    try:
+        # 检查是否初始化了生成器
+        if not generator:
+            return jsonify({'success': False, 'error': '生成器未初始化'}), 500
+        
+        # 获取可用模型列表
+        models = generator.get_available_models()
+        
+        return jsonify({
+            'success': True,
+            'models': models
+        })
+    except Exception as e:
+        logger.error(f"获取模型列表时出错: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500

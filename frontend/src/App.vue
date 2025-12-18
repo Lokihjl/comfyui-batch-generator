@@ -70,6 +70,12 @@ onUnmounted(() => {
               <span class="menu-text">历史查询</span>
             </router-link>
           </li>
+          <li class="menu-item" :class="{ 'active': route.path === '/config' }">
+            <router-link to="/config" class="menu-link" @click="isMobile && (isMenuOpen = false)">
+              <span class="menu-icon">⚙️</span>
+              <span class="menu-text">配置管理</span>
+            </router-link>
+          </li>
         </ul>
       </nav>
     </aside>

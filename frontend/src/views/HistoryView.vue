@@ -261,7 +261,11 @@ const formatDate = (date: string) => {
 
 // 加载历史记录
 const loadHistory = async (resetPage = true) => {
-  isLoading.value = true
+  // 只有在重置页面或首次加载时才显示全局加载状态
+  if (resetPage) {
+    isLoading.value = true
+  }
+  
   try {
     // 调用API获取历史记录，支持分页
     const response = await apiClient.get('/history', {
@@ -278,10 +282,43 @@ const loadHistory = async (resetPage = true) => {
       totalItems.value = response.data.total || 0
       totalPages.value = response.data.total_pages || 1
       
-      // 对于服务端分页，直接替换整个列表，不需要复杂的更新逻辑
-      historyItems.value = newHistory
       if (resetPage) {
+        // 如果是重置页码，直接替换整个列表
+        historyItems.value = newHistory
         currentPage.value = 1
+      } else {
+        // 如果不是重置页码，只更新状态变化的记录，不刷新整个页面
+        // 遍历新获取的历史记录
+        newHistory.forEach(newItem => {
+          // 查找是否已存在该记录
+          const existingIndex = historyItems.value.findIndex(item => item.id === newItem.id)
+          
+          if (existingIndex !== -1) {
+            // 如果记录已存在，只更新状态和图片（如果有变化）
+            const existingItem = historyItems.value[existingIndex]
+            
+            // 只有当状态或图片数量变化时才更新
+            if (existingItem.status !== newItem.status || 
+                existingItem.images.length !== newItem.images.length) {
+              // 直接更新现有对象的属性，避免创建新对象导致的重新渲染
+              existingItem.status = newItem.status
+              existingItem.images = newItem.images
+              existingItem.completed_at = newItem.completed_at
+              existingItem.error_message = newItem.error_message
+              
+              // 触发响应式更新
+              historyItems.value.splice(existingIndex, 1, { ...existingItem })
+            }
+          } else {
+            // 如果记录不存在，添加到列表末尾
+            historyItems.value.push(newItem)
+          }
+        })
+        
+        // 确保列表长度不超过每页大小
+        if (historyItems.value.length > itemsPerPage.value) {
+          historyItems.value = historyItems.value.slice(-itemsPerPage.value)
+        }
       }
     } else {
       throw new Error('获取历史记录失败')
@@ -291,7 +328,10 @@ const loadHistory = async (resetPage = true) => {
     // 显示错误信息给用户
     alert(`加载历史记录失败: ${error instanceof Error ? error.message : '未知错误'}`)
   } finally {
-    isLoading.value = false
+    // 只有在重置页面或首次加载时才隐藏全局加载状态
+    if (resetPage) {
+      isLoading.value = false
+    }
   }
 }
 
