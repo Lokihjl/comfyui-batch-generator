@@ -289,7 +289,7 @@ const loadHistory = async (resetPage = true) => {
       } else {
         // 如果不是重置页码，只更新状态变化的记录，不刷新整个页面
         // 遍历新获取的历史记录
-        newHistory.forEach(newItem => {
+        newHistory.forEach((newItem: any) => {
           // 查找是否已存在该记录
           const existingIndex = historyItems.value.findIndex(item => item.id === newItem.id)
           

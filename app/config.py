@@ -1,10 +1,25 @@
 import os
+import sys
 
 class Config:
     """应用配置类"""
     COMFYUI_API_URL = "http://localhost:8188"
-    OUTPUT_DIR = os.path.join(os.getcwd(), "output")  # 使用绝对路径
-    STATIC_DIR = os.path.join(os.getcwd(), "frontend", "dist")
+    
+    # 处理PyInstaller打包后的运行时路径
+    def __init__(self):
+        # 确定应用根目录
+        if getattr(sys, 'frozen', False):
+            # 打包后的环境
+            self.app_root = sys._MEIPASS
+        else:
+            # 开发环境
+            self.app_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        
+        # 配置路径
+        self.OUTPUT_DIR = os.path.join(os.getcwd(), "output")  # 输出目录使用当前工作目录
+        self.STATIC_DIR = os.path.join(self.app_root, "frontend", "dist")
+        
+    # 其他配置项
     MAX_GENERATION_TIME = 120  # 最大生成时间（秒），增加到120秒以适应复杂生成任务
     DEFAULT_BATCH_SIZE = 1
     MIN_BATCH_SIZE = 1

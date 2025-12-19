@@ -21,7 +21,7 @@ Base.metadata.create_all(bind=engine)
 
 # 创建Flask应用
 app = Flask(__name__)
-config = Config()
+config = Config()  # 实例化Config类
 generator = ComfyUIGenerator(config.COMFYUI_API_URL, config.OUTPUT_DIR, config.MAX_GENERATION_TIME)
 
 # 导入蓝图模块
